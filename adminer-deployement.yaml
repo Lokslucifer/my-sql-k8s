@@ -1,0 +1,45 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: adminer-client
+  namespace: mysql-ns
+  labels:
+    app: adminer-client
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: adminer-client
+  template:
+    metadata:
+      labels:
+        app: adminer-client
+    spec:
+      containers:
+        - name: adminer-client
+          image: adminer:latest
+          ports:
+            - containerPort: 8080
+          env:
+
+            - name: ADMINER_DEFAULT_SERVER
+              valueFrom:
+                configMapKeyRef:
+                  name: mysql-config
+                  key: db_url
+
+            
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: adminer-client
+  namespace: mysql-ns
+spec:
+  selector:
+    app: adminer-client
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080

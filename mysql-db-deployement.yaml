@@ -1,0 +1,81 @@
+
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql-db
+  namespace: mysql-ns
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mysql-db
+  template:
+    metadata:
+      labels:
+        app: mysql-db
+    spec:
+      containers:
+        - name: mysql-db
+          image: mysql:8.0
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+               secretKeyRef:
+                name: mysql-secret
+                key: root_password
+
+            - name: MYSQL_DATABASE
+              valueFrom:
+                configMapKeyRef:
+                 name: mysql-config
+                 key: db_name
+
+            - name: MYSQL_USER
+              valueFrom:
+               secretKeyRef:
+                 name: mysql-secret
+                 key: user_name
+
+            - name: MYSQL_PASSWORD
+              valueFrom:
+               secretKeyRef:
+                name: mysql-secret
+                key: user_password
+
+          volumeMounts:
+            - name: storage
+              mountPath: /var/lib/mysql
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: mysql-pvc
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mysql-config
+  namespace: mysql-ns
+data:
+  db_url: mysql-db
+  db_name: mydb
+
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-db
+  namespace: mysql-ns
+spec:
+  selector:
+    app: mysql-db
+  ports:
+    - protocol: TCP
+      port: 3306
+      targetPort: 3306
+
+
